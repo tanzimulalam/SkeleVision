@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkeleVision — Scanner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+    <!-- Three.js r128 (global build + loaders) -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+</head>
+<body class="scanner-page">
+
+    <!-- Grid background -->
+    <div class="grid-bg"></div>
+
+    <!-- Toast notification container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- ============ HEADER ============ -->
+    <header class="scanner-header">
+        <div class="scanner-header-inner">
+
+            <!-- Logo -->
+            <a href="/" class="scanner-logo">
+                <span class="logo-part-skele">SKELE</span><span class="logo-part-vision">VISION</span>
+                <span class="scanner-logo-sub">v2.0</span>
+            </a>
+
+            <!-- Stats -->
+            <div class="scanner-stats">
+                <div class="header-stat">
+                    <span class="header-stat-label">Bones Found</span>
+                    <span class="header-stat-value" id="bones-found">0</span>
+                </div>
+                <div class="header-stat">
+                    <span class="header-stat-label">Interactions</span>
+                    <span class="header-stat-value" id="total-touches">0</span>
+                </div>
+                <div class="header-stat">
+                    <span class="header-stat-label">Session</span>
+                    <span class="header-stat-value" id="session-time">00:00</span>
+                </div>
+            </div>
+
+            <!-- Live status -->
+            <div class="scanner-status">
+                <div class="status-pulse"></div>
+                <span>LIVE SCAN</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ============ BODY ============ -->
+    <div class="scanner-body">
+
+        <!-- ===== LEFT PANEL ===== -->
+        <aside class="panel-left">
+
+            <!-- Detection Status -->
+            <div class="glass-card">
+                <div class="glass-card-title">Detection Status</div>
+                <div class="detection-status">
+                    <div class="detection-item">
+                        <span class="detection-key">Pose</span>
+                        <span class="detection-val inactive" id="det-pose">NO SIGNAL</span>
+                    </div>
+                    <div class="detection-item">
+                        <span class="detection-key">Right Hand</span>
+                        <span class="detection-val inactive" id="det-hand">NO SIGNAL</span>
+                    </div>
+                    <div class="detection-item">
+                        <span class="detection-key">Face</span>
+                        <span class="detection-val inactive" id="det-face">NO SIGNAL</span>
+                    </div>
+                    <div class="detection-item">
+                        <span class="detection-key">Touch</span>
+                        <span class="detection-val ready" id="det-touch">READY</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Progress ring -->
+            <div class="glass-card">
+                <div class="glass-card-title">Discovery Progress</div>
+                <div class="progress-ring-wrap">
+                    <div class="progress-ring-container">
+                        <svg class="progress-ring-svg" width="100" height="100">
+                            <defs>
+                                <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" stop-color="#9d4edd"/>
+                                    <stop offset="100%" stop-color="#00e5ff"/>
+                                </linearGradient>
+                            </defs>
+                            <circle class="progress-ring-track" cx="50" cy="50" r="42"/>
+                            <circle class="progress-ring-fill" id="ring-fill" cx="50" cy="50" r="42"/>
+                        </svg>
+                        <div class="progress-ring-center">
+                            <div class="progress-ring-num" id="ring-num">0</div>
+                            <div class="progress-ring-label">/ 16</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- How to use -->
+            <div class="glass-card">
+                <div class="glass-card-title">How to Scan</div>
+                <div class="instruction-card">
+                    <div class="instruction-step">
+                        <span class="step-num">1</span>
+                        <span>Stand <strong>1–2 metres</strong> from your webcam so your full body is visible</span>
+                    </div>
+                    <div class="instruction-step">
+                        <span class="step-num">2</span>
+                        <span>Raise your <strong>right hand</strong> and extend only your index finger (point)</span>
+                    </div>
+                    <div class="instruction-step">
+                        <span class="step-num">3</span>
+                        <span>Aim your finger at any <strong>body part</strong> — hold for a moment</span>
+                    </div>
+                    <div class="instruction-step">
+                        <span class="step-num">4</span>
+                        <span>Open the <strong>AI Chat</strong> on the video or inspect the <strong>3D model</strong> on the right</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Discovered bones list -->
+            <div class="glass-card" style="flex:1;">
+                <div class="glass-card-title">Discovered Bones</div>
+                <div class="discovered-mini" id="discovered-list">
+                    <div class="empty-disc">
+                        <div class="empty-disc-icon">🦴</div>
+                        <p>No bones found yet.<br>Start scanning!</p>
+                    </div>
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- ===== CENTER VIDEO ===== -->
+        <main class="panel-center">
+            <div class="video-feed-container">
+
+                <!-- Video stream -->
+                <img id="video-feed"
+                     src="{{ url_for('video_feed') }}"
+                     alt="Live webcam feed with skeleton overlay">
+
+                <!-- HUD frame corners + scan line -->
+                <div class="scan-frame">
+                    <div class="scan-corner tl"></div>
+                    <div class="scan-corner tr"></div>
+                    <div class="scan-corner bl"></div>
+                    <div class="scan-corner br"></div>
+                </div>
+                <div class="scan-line"></div>
+
+                <!-- Bone name HUD overlay at bottom of video -->
+                <div class="touch-hud" id="touch-hud">
+                    <span class="touch-hud-icon">🦴</span>
+                    <div>
+                        <div class="touch-hud-label">DETECTED</div>
+                        <div class="touch-hud-name" id="touch-hud-name">—</div>
+                    </div>
+                </div>
+
+                <!-- Initial loading overlay -->
+                <div class="video-loading" id="video-loading">
+                    <div class="loading-ring"></div>
+                    <div class="loading-text">Initializing Scanner...</div>
+                </div>
+            </div>
+        </main>
+
+        <!-- ===== RIGHT PANEL ===== -->
+        <aside class="panel-right">
+
+            <!-- Bone Info Section -->
+            <div class="glass-card bone-card" style="flex:1; overflow-y:auto;">
+                <div class="glass-card-title">Anatomy Knowledge</div>
+
+                <!-- Placeholder state -->
+                <div class="bone-placeholder" id="bone-placeholder">
+                    <div class="bone-placeholder-icon">👆</div>
+                    <h4>Ready to Learn</h4>
+                    <p>Point your right index finger at any body part to discover fascinating anatomy facts.</p>
+                </div>
+
+                <!-- Active bone content -->
+                <div class="bone-info-content" id="bone-content">
+
+                    <!-- 3D bone viewer -->
+                    <div class="bone-3d-viewer" id="bone-3d-viewer">
+                        <!-- Bio grid overlay rendered via CSS -->
+                        <div class="bone-3d-rings"></div>
+                        <!-- Canvas mount -->
+                        <div class="bone-3d-canvas" id="bone-3d-canvas"></div>
+                        <!-- Loading state -->
+                        <div class="bone-3d-loading" id="bone-3d-loading">
+                            <div class="bone-3d-ring-spin"></div>
+                            <span>Loading 3D model…</span>
+                        </div>
+                        <!-- No model fallback -->
+                        <div class="bone-3d-nomodel" id="bone-3d-nomodel">
+                            <div class="bone-3d-ghost">🦴</div>
+                            <span>3D model loading</span>
+                        </div>
+                        <!-- Corner labels -->
+                        <div class="bone-3d-label-tl">3D</div>
+                        <div class="bone-3d-label-br" id="bone-3d-name-label"></div>
+                    </div>
+
+                    <!-- Bone header -->
+                    <div class="bone-header-area">
+                        <div class="bone-category-badge" id="bone-category">—</div>
+                        <div class="bone-primary-name" id="bone-name">—</div>
+                        <div class="bone-scientific-name" id="bone-scientific">—</div>
+                    </div>
+
+                    <!-- Info grid -->
+                    <div class="bone-info-grid">
+                        <div class="info-cell">
+                            <div class="info-cell-label">System</div>
+                            <div class="info-cell-value" id="bone-system">—</div>
+                        </div>
+                        <div class="info-cell">
+                            <div class="info-cell-label">Function</div>
+                            <div class="info-cell-value" id="bone-function">—</div>
+                        </div>
+                    </div>
+
+                    <!-- Description -->
+                    <div class="bone-desc-box">
+                        <div class="bone-desc-label">Anatomical Facts</div>
+                        <p class="bone-desc-text" id="bone-detail">—</p>
+                    </div>
+
+                    <!-- AI hint -->
+                    <div class="ai-chat-hint">
+                        <span>💬</span>
+                        <span>Open the chat on the video to ask Gemini AI about this bone</span>
+                    </div>
+
+                </div>
+            </div>
+
+        </aside>
+    </div>
+
+    <!-- ===== SETTINGS MODAL ===== -->
+    <div class="settings-overlay" id="settings-overlay">
+        <div class="settings-modal">
+            <div class="settings-modal-header">
+                <span>⚙️ Gemini API Settings</span>
+                <button class="settings-modal-close" id="settings-modal-close">✕</button>
+            </div>
+            <div class="settings-modal-body">
+                <p class="settings-desc">
+                    Enter your <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Gemini API key</a> to enable AI chat. It is stored only in your browser.
+                </p>
+                <div class="settings-field">
+                    <label for="api-key-input">API Key</label>
+                    <div class="settings-input-wrap">
+                        <input  type="password"
+                                id="api-key-input"
+                                placeholder="AIza…"
+                                autocomplete="off"
+                                spellcheck="false">
+                        <button class="key-toggle-btn" id="key-toggle-btn" title="Show/hide key">👁</button>
+                    </div>
+                </div>
+                <div class="settings-status" id="settings-status"></div>
+            </div>
+            <div class="settings-modal-footer">
+                <button class="settings-save-btn" id="settings-save-btn">Save Key</button>
+                <button class="settings-clear-btn" id="settings-clear-btn">Clear</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== FLOATING ACTION BUTTONS ===== -->
+    <div class="float-btn-cluster" id="float-btn-cluster">
+        <button class="float-btn settings-btn" id="settings-btn" title="Gemini API Settings">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+        </button>
+        <button class="float-btn chat-toggle-btn" id="chat-toggle-btn" title="Ask Gemini AI">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+            <span class="chat-btn-badge" id="chat-btn-badge" style="display:none;"></span>
+        </button>
+    </div>
+
+    <!-- ===== FLOATING CHAT PANEL ===== -->
+    <div class="chat-panel" id="chat-panel">
+        <div class="chat-panel-header" id="chat-drag-handle">
+            <div class="chat-header-top">
+                <div class="chat-panel-title">
+                    <span class="chat-panel-icon">🤖</span>
+                    <span>SkeleVision AI</span>
+                    <span class="chat-model-tag">Gemini 2.5 Flash</span>
+                </div>
+                <div class="chat-header-actions">
+                    <button class="chat-hdr-btn" id="chat-clear-btn" title="Clear messages">🗑</button>
+                    <button class="chat-hdr-btn" id="chat-minimize-btn" title="Minimize">—</button>
+                    <button class="chat-hdr-btn chat-hdr-close" id="chat-close-btn" title="Close">✕</button>
+                </div>
+            </div>
+            <div class="chat-panel-bone-ctx" id="chat-bone-ctx">No bone selected</div>
+        </div>
+        <div class="chat-panel-body" id="chat-panel-body">
+            <div class="chat-messages" id="chat-messages">
+                <div class="chat-welcome">
+                    <div class="chat-welcome-icon">🦴</div>
+                    <p>Hi! I'm your anatomy AI. Detect a bone, then ask me anything about it!</p>
+                </div>
+            </div>
+            <div class="chat-input-area">
+                <input  type="text"
+                        class="chat-input"
+                        id="chat-input"
+                        placeholder="Ask about this bone…"
+                        autocomplete="off">
+                <button class="chat-send-btn" id="chat-send-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="22" y1="2" x2="11" y2="13"/>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

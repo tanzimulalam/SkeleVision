@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkeleVision — Touch the Bones, Learn the Names</title>
+    <meta name="description" content="SkeleVision is an AI-powered interactive anatomy learning app. Point at your body and discover bones in real-time with MediaPipe tracking.">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+</head>
+<body class="home-page">
+    <!-- Animated background grid -->
+    <div class="grid-bg"></div>
+
+    <!-- Orb ambience lights -->
+    <div class="home-orb home-orb-1"></div>
+    <div class="home-orb home-orb-2"></div>
+    <div class="home-orb home-orb-3"></div>
+
+    <!-- Canvas for particle network -->
+    <canvas id="home-canvas"></canvas>
+
+    <!-- Main content -->
+    <div class="home-container">
+
+        <!-- Top badge -->
+        <div class="home-badge">
+            <span class="badge-dot"></span>
+            AI-Powered Anatomy: MediaPipe + Gemini
+        </div>
+
+        <!-- Logo -->
+        <div class="home-logo">
+            <div class="home-logo-text">
+                <span class="logo-part-skele">SKELE</span><span class="logo-part-vision">VISION</span>
+            </div>
+            <p class="home-tagline">
+                <strong>Touch the Bones.</strong> Learn the Names. Powered by AI.
+            </p>
+        </div>
+
+        <!-- Demo showcase card -->
+        <div class="home-demo">
+            <!-- Animated SVG skeleton -->
+            <div class="demo-skeleton-wrap">
+                <div class="demo-skeleton-aura"></div>
+                <svg viewBox="0 0 100 220" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="skel-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#00e5ff" stop-opacity="1"/>
+                            <stop offset="100%" stop-color="#00ffb3" stop-opacity="0.6"/>
+                        </linearGradient>
+                        <filter id="glow-filter">
+                            <feGaussianBlur in="SourceGraphic" stdDeviation="1.5" result="blur"/>
+                            <feMerge>
+                                <feMergeNode in="blur"/>
+                                <feMergeNode in="SourceGraphic"/>
+                            </feMerge>
+                        </filter>
+                    </defs>
+                    <g stroke="url(#skel-grad)" stroke-width="2.5" stroke-linecap="round" fill="none" filter="url(#glow-filter)" opacity="0.9">
+                        <!-- Head -->
+                        <circle cx="50" cy="14" r="12" stroke="url(#skel-grad)" opacity="0.7"/>
+                        <!-- Neck to spine -->
+                        <line x1="50" y1="26" x2="50" y2="90"/>
+                        <!-- Clavicle -->
+                        <line x1="25" y1="35" x2="75" y2="35"/>
+                        <!-- Ribs -->
+                        <line x1="35" y1="45" x2="65" y2="45" opacity="0.5"/>
+                        <line x1="33" y1="55" x2="67" y2="55" opacity="0.4"/>
+                        <line x1="32" y1="65" x2="68" y2="65" opacity="0.3"/>
+                        <!-- Left arm: shoulder → elbow → wrist -->
+                        <line x1="25" y1="35" x2="10" y2="65"/>
+                        <line x1="10" y1="65" x2="4" y2="95"/>
+                        <!-- Right arm: shoulder → elbow → wrist -->
+                        <line x1="75" y1="35" x2="90" y2="65"/>
+                        <line x1="90" y1="65" x2="96" y2="95"/>
+                        <!-- Pelvis bar -->
+                        <line x1="32" y1="90" x2="68" y2="90"/>
+                        <!-- Left leg: hip → knee → ankle -->
+                        <line x1="37" y1="90" x2="32" y2="140"/>
+                        <line x1="32" y1="140" x2="30" y2="190"/>
+                        <!-- Right leg: hip → knee → ankle -->
+                        <line x1="63" y1="90" x2="68" y2="140"/>
+                        <line x1="68" y1="140" x2="70" y2="190"/>
+                        <!-- Feet -->
+                        <line x1="30" y1="190" x2="22" y2="195"/>
+                        <line x1="70" y1="190" x2="78" y2="195"/>
+                    </g>
+                    <!-- Joint dots -->
+                    <g fill="url(#skel-grad)" filter="url(#glow-filter)">
+                        <circle cx="50" cy="35" r="3" opacity="0.9"/>
+                        <circle cx="25" cy="35" r="2.5"/>
+                        <circle cx="75" cy="35" r="2.5"/>
+                        <circle cx="10" cy="65" r="2.5"/>
+                        <circle cx="90" cy="65" r="2.5"/>
+                        <circle cx="37" cy="90" r="2.5"/>
+                        <circle cx="63" cy="90" r="2.5"/>
+                        <circle cx="32" cy="140" r="2.5"/>
+                        <circle cx="68" cy="140" r="2.5"/>
+                        <!-- Touch indicator on shoulder -->
+                        <circle cx="75" cy="35" r="7" opacity="0.3">
+                            <animate attributeName="r" values="5;9;5" dur="2s" repeatCount="indefinite"/>
+                            <animate attributeName="opacity" values="0.3;0.7;0.3" dur="2s" repeatCount="indefinite"/>
+                        </circle>
+                    </g>
+                </svg>
+            </div>
+
+            <!-- Description text -->
+            <div class="demo-text">
+                <h2>AI-Powered <span>Anatomy</span> Learning</h2>
+                <p>
+                    Stand in front of your webcam, extend your right index finger, and point at any body part.
+                    SkeleVision's MediaPipe AI instantly identifies the bone and delivers rich anatomical facts —
+                    powered by Gemini AI.
+                </p>
+                <div class="demo-features">
+                    <div class="demo-feature">
+                        <span class="demo-feature-icon">🤖</span>
+                        <span><strong>Real-time pose detection</strong> using MediaPipe Holistic</span>
+                    </div>
+                    <div class="demo-feature">
+                        <span class="demo-feature-icon">✨</span>
+                        <span><strong>AI-generated insights</strong> from Google Gemini</span>
+                    </div>
+                    <div class="demo-feature">
+                        <span class="demo-feature-icon">🏆</span>
+                        <span><strong>12+ bones</strong> to discover with fun facts</span>
+                    </div>
+                    <div class="demo-feature">
+                        <span class="demo-feature-icon">👆</span>
+                        <span>No special hardware — just your <strong>webcam</strong></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats bar -->
+        <div class="home-stats">
+            <div class="home-stat">
+                <div class="home-stat-value">12+</div>
+                <div class="home-stat-label">Bones</div>
+            </div>
+            <div class="home-stat">
+                <div class="home-stat-value">30</div>
+                <div class="home-stat-label">FPS Real-time</div>
+            </div>
+            <div class="home-stat">
+                <div class="home-stat-value">AI</div>
+                <div class="home-stat-label">Gemini Powered</div>
+            </div>
+            <div class="home-stat">
+                <div class="home-stat-value">0ms</div>
+                <div class="home-stat-label">Setup Required</div>
+            </div>
+        </div>
+
+        <!-- CTA -->
+        <div class="home-cta">
+            <button class="cta-btn" onclick="window.location.href='/scanner'" id="start-btn">
+                <div class="cta-pulse-ring"></div>
+                <span>START SCANNING</span>
+                <span class="cta-icon">→</span>
+            </button>
+        </div>
+
+    </div>
+
+    <script src="{{ url_for('static', filename='js/home.js') }}"></script>
+</body>
+</html>
