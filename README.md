@@ -192,6 +192,4 @@ Built with:
 
 ---
 
-**Built with ❤️ for AI in Education**
-
-**Ready to win that hackathon! 🏆**
+**Built with ❤️ by Fahim**
